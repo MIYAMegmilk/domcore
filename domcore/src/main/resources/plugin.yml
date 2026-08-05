@@ -1,0 +1,10 @@
+name: DomCore
+version: 1.1
+main: net.domcore.DomCorePlugin
+api-version: '1.21'
+softdepend:
+  - Vault
+commands:
+  domcore:
+    description: DomCoreメインコマンド
+    permission: domcore.admin

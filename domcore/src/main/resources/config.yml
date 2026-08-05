@@ -1,0 +1,415 @@
+appraisal:
+  cost: 5000
+  process-time: 2.0
+  firework-enabled: true
+  # Vault の経済プロバイダが見つからないときに鑑定を拒否するか。
+  # false にすると経済プラグインが無い環境では鑑定が無料になる（開発サーバー用）。
+  require-economy: true
+
+quality-probabilities:
+  C: 0.50
+  B: 0.3439
+  A: 0.15
+  S: 0.005
+  SS: 0.001
+  SSS: 0.0001
+
+attack-damage-settings:
+  WOODEN_SWORD:
+    C:
+      min: 0
+      max: 0
+    B:
+      min: 0
+      max: 1
+    A:
+      min: 1
+      max: 1
+    S:
+      min: 1
+      max: 2
+    SS:
+      min: 2
+      max: 3
+    SSS:
+      min: 3
+      max: 5
+  WOODEN_AXE:
+    C:
+      min: 0
+      max: 0
+    B:
+      min: 0
+      max: 1
+    A:
+      min: 1
+      max: 1
+    S:
+      min: 1
+      max: 2
+    SS:
+      min: 2
+      max: 3
+    SSS:
+      min: 3
+      max: 5
+  STONE_SWORD:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 1
+    A:
+      min: 1
+      max: 2
+    S:
+      min: 2
+      max: 3
+    SS:
+      min: 3
+      max: 5
+    SSS:
+      min: 5
+      max: 8
+  STONE_AXE:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 1
+    A:
+      min: 1
+      max: 2
+    S:
+      min: 2
+      max: 3
+    SS:
+      min: 3
+      max: 5
+    SSS:
+      min: 5
+      max: 8
+  IRON_SWORD:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 3
+    S:
+      min: 3
+      max: 5
+    SS:
+      min: 5
+      max: 7
+    SSS:
+      min: 7
+      max: 9
+  IRON_AXE:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 3
+    S:
+      min: 3
+      max: 5
+    SS:
+      min: 5
+      max: 7
+    SSS:
+      min: 7
+      max: 9
+  GOLDEN_SWORD:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 4
+    A:
+      min: 4
+      max: 6
+    S:
+      min: 6
+      max: 9
+    SS:
+      min: 9
+      max: 13
+    SSS:
+      min: 13
+      max: 18
+  GOLDEN_AXE:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 4
+    A:
+      min: 4
+      max: 6
+    S:
+      min: 6
+      max: 9
+    SS:
+      min: 9
+      max: 13
+    SSS:
+      min: 13
+      max: 18
+  DIAMOND_SWORD:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 4
+    S:
+      min: 4
+      max: 6
+    SS:
+      min: 6
+      max: 8
+    SSS:
+      min: 8
+      max: 9
+  DIAMOND_AXE:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 4
+    S:
+      min: 4
+      max: 6
+    SS:
+      min: 6
+      max: 8
+    SSS:
+      min: 8
+      max: 9
+  NETHERITE_SWORD:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 3
+    A:
+      min: 3
+      max: 4
+    S:
+      min: 4
+      max: 6
+    SS:
+      min: 6
+      max: 8
+    SSS:
+      min: 8
+      max: 10
+  NETHERITE_AXE:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 3
+    A:
+      min: 3
+      max: 4
+    S:
+      min: 4
+      max: 6
+    SS:
+      min: 6
+      max: 8
+    SSS:
+      min: 8
+      max: 10
+  DEFAULT:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 4
+    S:
+      min: 4
+      max: 6
+    SS:
+      min: 6
+      max: 8
+    SSS:
+      min: 8
+      max: 10
+
+attack-speed-settings:
+  DEFAULT:
+    C:
+      min: 0.0
+      max: 0.0
+    B:
+      min: 0.0
+      max: 0.05
+    A:
+      min: 0.05
+      max: 0.1
+    S:
+      min: 0.1
+      max: 0.2
+    SS:
+      min: 0.2
+      max: 0.3
+    SSS:
+      min: 0.3
+      max: 0.5
+
+armor-settings:
+  defense:
+    C:
+      min: 0
+      max: 1
+    B:
+      min: 1
+      max: 2
+    A:
+      min: 2
+      max: 3
+    S:
+      min: 3
+      max: 4
+    SS:
+      min: 4
+      max: 5
+    SSS:
+      min: 5
+      max: 6
+
+tool-settings:
+  mining-speed:
+    C:
+      min: 1
+      max: 3
+    B:
+      min: 3
+      max: 6
+    A:
+      min: 6
+      max: 10
+    S:
+      min: 10
+      max: 15
+    SS:
+      min: 15
+      max: 25
+    SSS:
+      min: 25
+      max: 40
+
+ranged-settings:
+  bow-draw:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 3
+    A:
+      min: 3
+      max: 5
+    S:
+      min: 5
+      max: 8
+    SS:
+      min: 8
+      max: 11
+    SSS:
+      min: 11
+      max: 15
+  crossbow-reload:
+    C:
+      min: 1
+      max: 2
+    B:
+      min: 2
+      max: 3
+    A:
+      min: 3
+      max: 5
+    S:
+      min: 5
+      max: 8
+    SS:
+      min: 8
+      max: 11
+    SSS:
+      min: 11
+      max: 15
+
+durability-settings:
+  DEFAULT:
+    C:
+      min: 0
+      max: 50
+    B:
+      min: 50
+      max: 150
+    A:
+      min: 150
+      max: 300
+    S:
+      min: 300
+      max: 500
+    SS:
+      min: 500
+      max: 700
+    SSS:
+      min: 700
+      max: 1000
+
+special-effects:
+  activation-chance: 1.0
+  # 抽選の重み。1.0 が基準（未指定の効果はすべて 1.0 として扱う）。
+  # 0.1 なら他の効果の 1/10 の出やすさになり、0 以下にすると抽選対象から外れる。
+  weights:
+    VEIN_MINER: 0.1        # 連鎖採掘（ツルハシ）
+    TREE_CAPITATOR: 0.1    # 一括伐採（斧）
+
+# 一括破壊系の1回あたりの最大破壊ブロック数。
+# 上限が無いと大きな鉱脈・巨大樹の1クリックでサーバーが停止する。
+bulk-break:
+  vein-miner-max-blocks: 64
+  tree-capitator-max-blocks: 150
+
+# ユニーク武器を売るNPC（/domcore spawnshop で召喚）の販売価格。
+# 0 以下にするとその武器は店頭に並ばない。
+weapon-shop:
+  enabled: true
+  prices:
+    hinoki: 3000        # ヒノキの棒
+    wooden_bat: 5000    # 木製バット
+    metal_bat: 20000    # 金属バット
+    rapier: 30000       # レイピア
+    spear: 30000        # スピア
+    lance: 50000        # ランス
+    juha: 50000         # 重破の斧
