@@ -1,5 +1,5 @@
 name: DomCore
-version: 1.2
+version: 1.3
 main: net.domcore.DomCorePlugin
 api-version: '1.21'
 softdepend:

@@ -41,7 +41,7 @@ public final class EffectManager {
             arrayList.add(SpecialEffect.FOCUS);
             arrayList.add(SpecialEffect.FIGHTING_SPIRIT);
             arrayList.add(SpecialEffect.ANTICIPATION);
-            if (this.random.nextDouble() < 0.05) {
+            if (this.random.nextDouble() < this.config.getRarePoolChance()) {
                 arrayList.add(SpecialEffect.HAWKEYE);
                 arrayList.add(SpecialEffect.SIXTH_SENSE);
             }
@@ -57,7 +57,7 @@ public final class EffectManager {
             arrayList.add(SpecialEffect.OUT_OF_COMBAT_REGEN);
             arrayList.add(SpecialEffect.BLESSING_ARMOR);
             arrayList.add(SpecialEffect.CURSE);
-            if (this.random.nextDouble() < 0.05) {
+            if (this.random.nextDouble() < this.config.getRarePoolChance()) {
                 arrayList.add(SpecialEffect.GUARDIAN_ANGEL);
                 arrayList.add(SpecialEffect.REFLECTION);
                 arrayList.add(SpecialEffect.FORTRESS);
@@ -71,7 +71,7 @@ public final class EffectManager {
             arrayList.add(SpecialEffect.WEB_WALKER);
             arrayList.add(SpecialEffect.ATTACK_ACCEL);
             arrayList.add(SpecialEffect.RETREAT);
-            if (this.random.nextDouble() < 0.05) {
+            if (this.random.nextDouble() < this.config.getRarePoolChance()) {
                 arrayList.add(SpecialEffect.WIND_RUNNER);
                 arrayList.add(SpecialEffect.SHADOW_STEP);
                 arrayList.add(SpecialEffect.GOD_SPEED);
@@ -83,7 +83,7 @@ public final class EffectManager {
             arrayList.add(SpecialEffect.SOFT_LANDING);
             arrayList.add(SpecialEffect.FARMER_BOOTS);
             arrayList.add(SpecialEffect.FISHERMAN_BOOTS);
-            if (this.random.nextDouble() < 0.05) {
+            if (this.random.nextDouble() < this.config.getRarePoolChance()) {
                 arrayList.add(SpecialEffect.SOLAR_PACE);
                 arrayList.add(SpecialEffect.SHUNPO);
                 arrayList.add(SpecialEffect.GLIDE);

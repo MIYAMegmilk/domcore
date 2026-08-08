@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "net.domcore"
-version = "1.2"
+version = "1.3"
 
 // 本番の plugins/ に並ぶ名前を DomCore に揃える（plugin.yml の name と一致させる）
 base {

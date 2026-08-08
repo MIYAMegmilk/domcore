@@ -157,6 +157,10 @@ public final class RandomWeaponConfig {
         return this.config.getDouble("special-effects.activation-chance", 0.2);
     }
 
+    public double getRarePoolChance() {
+        return this.config.getDouble("special-effects.rare-pool-chance", 0.15);
+    }
+
     public double getEffectWeight(String string) {
         return this.config.getDouble("special-effects.weights." + string, 1.0);
     }

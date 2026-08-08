@@ -388,7 +388,9 @@ durability-settings:
       max: 1000
 
 special-effects:
-  activation-chance: 1.0
+  activation-chance: 0.3
+  # レア効果が抽選候補に入る確率。activation-chance を通った後の二段目。
+  rare-pool-chance: 0.15
   # 抽選の重み。1.0 が基準（未指定の効果はすべて 1.0 として扱う）。
   # 0.1 なら他の効果の 1/10 の出やすさになり、0 以下にすると抽選対象から外れる。
   weights:
