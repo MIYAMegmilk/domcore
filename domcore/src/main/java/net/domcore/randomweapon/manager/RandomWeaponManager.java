@@ -34,6 +34,7 @@ import net.domcore.randomweapon.model.WeaponStats;
 import net.domcore.randomweapon.util.WeaponTypeUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -43,6 +44,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public final class RandomWeaponManager {
+    // 部位別に分ける前の防具用キー名（接尾辞なし）。この名前が残っていれば作り直しの対象。
+    private static final String[] LEGACY_ARMOR_KEYS = new String[]{"bonus_defense", "armor_toughness", "armor_knockback"};
     private final RandomWeaponConfig config;
     private final AppraisalManager appraisalManager;
     private final LoreManager loreManager;
@@ -83,13 +86,15 @@ public final class RandomWeaponManager {
                 double var5_5 = this.getBaseArmorValue(material);
                 double var7_7 = var5_5 + (double)weaponStats.bonusAttackDamage();
                 EquipmentSlotGroup equipmentSlotGroup = this.getEquipmentSlot(material);
-                itemMeta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(new NamespacedKey("domcore", "bonus_defense"), var7_7, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
+                // 防具は4部位が同時に装備されるので、キーを部位ごとに分ける。
+                // 同じキーだと AttributeInstance が1つしか保持できず、残りの部位が黙って消える。
+                itemMeta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(this.slotKey("bonus_defense", equipmentSlotGroup), var7_7, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
                 double d3 = this.getBaseArmorToughness(material);
                 if (d3 > 0.0) {
-                    itemMeta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(new NamespacedKey("domcore", "armor_toughness"), d3, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
+                    itemMeta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(this.slotKey("armor_toughness", equipmentSlotGroup), d3, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
                 }
                 if ((d = this.getBaseKnockbackResistance(material)) > 0.0) {
-                    itemMeta.addAttributeModifier(Attribute.KNOCKBACK_RESISTANCE, new AttributeModifier(new NamespacedKey("domcore", "armor_knockback"), d, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
+                    itemMeta.addAttributeModifier(Attribute.KNOCKBACK_RESISTANCE, new AttributeModifier(this.slotKey("armor_knockback", equipmentSlotGroup), d, AttributeModifier.Operation.ADD_NUMBER, equipmentSlotGroup));
                 }
             } else if (WeaponTypeUtil.isTool(material)) {
                 itemMeta.addAttributeModifier(Attribute.MINING_EFFICIENCY, new AttributeModifier(new NamespacedKey("domcore", "bonus_mining"), (double)weaponStats.bonusAttackDamage(), AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
@@ -106,6 +111,42 @@ public final class RandomWeaponManager {
             this.loreManager.applyLore(itemStack, weaponStats, n, n2, n3, n4, n5);
             this.pdcManager.writeStats(itemStack, weaponStats);
         }
+    }
+
+    public boolean migrateLegacyModifiers(ItemStack itemStack) {
+        // 旧キー（接尾辞なし）のまま出回っている鑑定済み防具を、PDC の値から作り直す。
+        // applyFinalStats が先に clearDomCoreModifiers で全て剥がしてから
+        // WeaponStats を正として付け直すので、何度呼んでも結果は同じ。
+        if (itemStack == null || !WeaponTypeUtil.isArmor(itemStack.getType())) {
+            return false;
+        }
+        ItemMeta itemMeta = itemStack.getItemMeta();
+        if (itemMeta == null || !RandomWeaponManager.hasLegacyArmorModifier(itemMeta)) {
+            return false;
+        }
+        Optional<WeaponStats> optional = this.pdcManager.readStats(itemStack);
+        if (optional.isEmpty()) {
+            // ユニーク武器など PDC に正が無いものは触らない
+            return false;
+        }
+        this.applyFinalStats(itemStack, optional.get());
+        return true;
+    }
+
+    private static boolean hasLegacyArmorModifier(ItemMeta itemMeta) {
+        Multimap<Attribute, AttributeModifier> multimap = itemMeta.getAttributeModifiers();
+        if (multimap == null) {
+            return false;
+        }
+        for (AttributeModifier attributeModifier : multimap.values()) {
+            NamespacedKey namespacedKey = attributeModifier.getKey();
+            if (namespacedKey == null || !"domcore".equals(namespacedKey.getNamespace())) continue;
+            for (String string : LEGACY_ARMOR_KEYS) {
+                if (!string.equals(namespacedKey.getKey())) continue;
+                return true;
+            }
+        }
+        return false;
     }
 
     public ItemStack createYoguire() {
@@ -354,6 +395,12 @@ public final class RandomWeaponManager {
                 default -> 0.0;
             };
         }
+        if (material == Material.TURTLE_HELMET) {
+            return 2.0;
+        }
+        // WeaponTypeUtil.isArmor() は名前の接尾辞で拾うので、ここに来る素材は
+        // バニラ防御力を足し直せずに 0 になる。黙って落とさず気付けるようにする。
+        Bukkit.getLogger().warning("[DomCore] \u57fa\u790e\u9632\u5fa1\u529b\u3092\u628a\u63e1\u3057\u3066\u3044\u306a\u3044\u9632\u5177\u3067\u3059: " + material.name() + " \u2014 0 \u3068\u3057\u3066\u6271\u3044\u307e\u3059\u3002getBaseArmorValue \u3078\u8ffd\u8a18\u3057\u3066\u304f\u3060\u3055\u3044\u3002");
         return 0.0;
     }
 
@@ -362,6 +409,21 @@ public final class RandomWeaponManager {
             return 2.0;
         }
         return material.name().startsWith("NETHERITE_") ? 3.0 : 0.0;
+    }
+
+    private NamespacedKey slotKey(String string, EquipmentSlotGroup equipmentSlotGroup) {
+        // 部位ごとに別のキーにする。MAINHAND だけは既存の武器・道具のキーと合わせるため接尾辞なし。
+        String string2 = "";
+        if (equipmentSlotGroup == EquipmentSlotGroup.HEAD) {
+            string2 = "_head";
+        } else if (equipmentSlotGroup == EquipmentSlotGroup.CHEST) {
+            string2 = "_chest";
+        } else if (equipmentSlotGroup == EquipmentSlotGroup.LEGS) {
+            string2 = "_legs";
+        } else if (equipmentSlotGroup == EquipmentSlotGroup.FEET) {
+            string2 = "_feet";
+        }
+        return new NamespacedKey("domcore", string + string2);
     }
 
     private EquipmentSlotGroup getEquipmentSlot(Material material) {

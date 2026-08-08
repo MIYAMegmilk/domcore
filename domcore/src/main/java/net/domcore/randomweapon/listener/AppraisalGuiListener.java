@@ -23,12 +23,14 @@ package net.domcore.randomweapon.listener;
 import java.util.Iterator;
 import net.domcore.randomweapon.api.AppraisalEconomy;
 import net.domcore.randomweapon.config.RandomWeaponConfig;
+import net.domcore.randomweapon.gui.AppraisalInventory;
 import net.domcore.randomweapon.gui.AppraisalInventoryHolder;
 import net.domcore.randomweapon.manager.AppraisalManager;
 import net.domcore.randomweapon.manager.PDCManager;
 import net.domcore.randomweapon.manager.RandomWeaponManager;
 import net.domcore.randomweapon.model.SpecialEffect;
 import net.domcore.randomweapon.model.WeaponStats;
+import net.domcore.randomweapon.op.OpAppraisalGui;
 import net.domcore.randomweapon.task.AppraisalProcessTask;
 import net.domcore.randomweapon.util.FireworkFactory;
 import net.domcore.randomweapon.util.WeaponTypeUtil;
@@ -56,14 +58,16 @@ implements Listener {
     private final RandomWeaponManager weaponManager;
     private final RandomWeaponConfig config;
     private final Plugin plugin;
+    private final OpAppraisalGui opAppraisalGui;
 
-    public AppraisalGuiListener(PDCManager pDCManager, AppraisalEconomy appraisalEconomy, AppraisalManager appraisalManager, RandomWeaponManager randomWeaponManager, RandomWeaponConfig randomWeaponConfig, Plugin plugin) {
+    public AppraisalGuiListener(PDCManager pDCManager, AppraisalEconomy appraisalEconomy, AppraisalManager appraisalManager, RandomWeaponManager randomWeaponManager, RandomWeaponConfig randomWeaponConfig, Plugin plugin, OpAppraisalGui opAppraisalGui) {
         this.pdcManager = pDCManager;
         this.economy = appraisalEconomy;
         this.appraisalManager = appraisalManager;
         this.weaponManager = randomWeaponManager;
         this.config = randomWeaponConfig;
         this.plugin = plugin;
+        this.opAppraisalGui = opAppraisalGui;
     }
 
     @EventHandler
@@ -110,6 +114,9 @@ implements Listener {
                     if (n == 25) {
                         player.closeInventory();
                     }
+                    if (n == AppraisalInventory.SLOT_OP && player.hasPermission("domcore.admin")) {
+                        this.handleOpStart(player, inventory);
+                    }
                 } else if (n == 13 && (itemStack = inventoryClickEvent.getCursor()) != null && itemStack.getType() != Material.AIR && !this.canAppraise(itemStack)) {
                     inventoryClickEvent.setCancelled(true);
                 }
@@ -152,6 +159,15 @@ implements Listener {
                     new AppraisalProcessTask(player, itemStack2, this.appraisalManager, this.weaponManager, this.pdcManager, this.config, this.economy, d2).runTaskTimer(this.plugin, 0L, 1L);
                 }
             }
+        }
+    }
+
+    private void handleOpStart(Player player, Inventory inventory) {
+        ItemStack itemStack = inventory.getItem(13);
+        if (itemStack != null && !itemStack.getType().isAir() && this.canAppraise(itemStack)) {
+            // onInventoryCloseでの残存返却と二重にならないよう、先にGUIから取り除いてから引き渡す。
+            inventory.setItem(13, null);
+            this.opAppraisalGui.startSession(player, itemStack.clone());
         }
     }
 

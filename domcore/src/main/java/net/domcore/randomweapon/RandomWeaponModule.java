@@ -44,6 +44,10 @@ import net.domcore.randomweapon.manager.QualityManager;
 import net.domcore.randomweapon.manager.RandomWeaponManager;
 import net.domcore.randomweapon.manager.SandbagManager;
 import net.domcore.randomweapon.manager.StatManager;
+import net.domcore.randomweapon.op.OpAppraisalGui;
+import net.domcore.randomweapon.op.OpAppraisalListener;
+import net.domcore.randomweapon.op.OpEffectsInventoryHolder;
+import net.domcore.randomweapon.op.OpQualityStatsInventoryHolder;
 import net.domcore.randomweapon.task.AppraisalProcessTask;
 import net.domcore.randomweapon.util.NamespacedKeys;
 import org.bukkit.Bukkit;
@@ -65,6 +69,7 @@ public final class RandomWeaponModule {
     private AppraisalEconomy appraisalEconomy;
     private LoreManager loreManager;
     private SandbagManager sandbagManager;
+    private OpAppraisalGui opAppraisalGui;
 
     public RandomWeaponModule(DomCorePlugin domCorePlugin) {
         this.plugin = domCorePlugin;
@@ -83,7 +88,8 @@ public final class RandomWeaponModule {
         this.appraisalManager = new AppraisalManager(qualityManager, statManager, effectManager);
         this.randomWeaponManager = new RandomWeaponManager(this.config, qualityManager, statManager, effectManager, this.loreManager, this.pdcManager);
         this.loreManager.setPdcManager(this.pdcManager);
-        this.registerListeners(effectManager);
+        this.opAppraisalGui = new OpAppraisalGui(this.pdcManager, this.randomWeaponManager, this.plugin);
+        this.registerListeners(effectManager, this.opAppraisalGui);
         this.registerCommands();
         this.warnMissingConfigKeys();
         this.plugin.getLogger().info("DomCore \u30b7\u30b9\u30c6\u30e0\u7d71\u5408\u7248\u304c\u6709\u52b9\u306b\u306a\u308a\u307e\u3057\u305f\u3002");
@@ -100,15 +106,16 @@ public final class RandomWeaponModule {
         }
     }
 
-    private void registerListeners(EffectManager effectManager) {
+    private void registerListeners(EffectManager effectManager, OpAppraisalGui opAppraisalGui) {
         PluginManager pluginManager = this.plugin.getServer().getPluginManager();
         pluginManager.registerEvents((Listener)new DamageListener(this.pdcManager, effectManager, this.config), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new WeaponCreationListener(this.pdcManager, this.loreManager), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new CraftingListener(this.pdcManager, (Plugin)this.plugin, this.loreManager), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new AppraiserVillagerListener(this.pdcManager), (Plugin)this.plugin);
-        pluginManager.registerEvents((Listener)new AppraisalGuiListener(this.pdcManager, this.appraisalEconomy, this.appraisalManager, this.randomWeaponManager, this.config, (Plugin)this.plugin), (Plugin)this.plugin);
+        pluginManager.registerEvents((Listener)new AppraisalGuiListener(this.pdcManager, this.appraisalEconomy, this.appraisalManager, this.randomWeaponManager, this.config, (Plugin)this.plugin, opAppraisalGui), (Plugin)this.plugin);
+        pluginManager.registerEvents((Listener)new OpAppraisalListener(opAppraisalGui), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new WeaponShopListener(this.pdcManager, this.appraisalEconomy, this.randomWeaponManager, this.config), (Plugin)this.plugin);
-        pluginManager.registerEvents((Listener)new ArmorEffectListener(this.pdcManager), (Plugin)this.plugin);
+        pluginManager.registerEvents((Listener)new ArmorEffectListener(this.pdcManager, this.randomWeaponManager), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new RangedEffectListener(this.pdcManager, this.loreManager, this.plugin), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new SandbagListener(this.pdcManager, this.sandbagManager, this.plugin), (Plugin)this.plugin);
         pluginManager.registerEvents((Listener)new KillListener(this.pdcManager, this.loreManager), (Plugin)this.plugin);
@@ -133,10 +140,18 @@ public final class RandomWeaponModule {
     public void disable() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             InventoryHolder inventoryHolder = player.getOpenInventory().getTopInventory().getHolder();
-            if (!(inventoryHolder instanceof AppraisalInventoryHolder) && !(inventoryHolder instanceof WeaponShopInventoryHolder)) continue;
+            // OP鑑定画面を閉じずに残すと、listener解除後にプレビュー用クローンを
+            // 素の持ち出し操作で拾えてしまう(実体はreturnAllPendingで既に返却済みのため複製になる)。
+            if (!(inventoryHolder instanceof AppraisalInventoryHolder)
+                    && !(inventoryHolder instanceof WeaponShopInventoryHolder)
+                    && !(inventoryHolder instanceof OpQualityStatsInventoryHolder)
+                    && !(inventoryHolder instanceof OpEffectsInventoryHolder)) continue;
             player.closeInventory();
         }
         AppraisalProcessTask.returnAllPending();
+        if (this.opAppraisalGui != null) {
+            this.opAppraisalGui.returnAllPending();
+        }
     }
 }
 

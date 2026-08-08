@@ -30,7 +30,9 @@
 package net.domcore.randomweapon.listener;
 
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import net.domcore.randomweapon.manager.PDCManager;
+import net.domcore.randomweapon.manager.RandomWeaponManager;
 import net.domcore.randomweapon.model.SpecialEffect;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -50,8 +52,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerExpChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
@@ -59,9 +63,17 @@ import org.bukkit.util.Vector;
 public final class ArmorEffectListener
 implements Listener {
     private final PDCManager pdcManager;
+    private final RandomWeaponManager randomWeaponManager;
 
-    public ArmorEffectListener(PDCManager pDCManager) {
+    public ArmorEffectListener(PDCManager pDCManager, RandomWeaponManager randomWeaponManager) {
         this.pdcManager = pDCManager;
+        this.randomWeaponManager = randomWeaponManager;
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent playerJoinEvent) {
+        // onMove は AFK 中やログイン直後には飛ばないので、参加時にも一度だけ作り直す
+        this.migrateEquipment(playerJoinEvent.getPlayer());
     }
 
     @EventHandler
@@ -73,6 +85,7 @@ implements Listener {
             ItemStack itemStack2;
             ItemStack itemStack3;
             ItemStack itemStack4;
+            this.migrateEquipment(player);
             ItemStack itemStack5 = player.getInventory().getHelmet();
             if (itemStack5 != null) {
                 this.pdcManager.readStats(itemStack5).ifPresent(weaponStats -> {
@@ -234,17 +247,56 @@ implements Listener {
         }
     }
 
+    private void migrateEquipment(Player player) {
+        // 部位別キーへ移行する前に鑑定した防具は、装備したままだと防御力が欠けたままになる。
+        // 装備中の4部位だけ作り直す（未装備のものは修飾子が働かないので実害がない）。
+        PlayerInventory playerInventory = player.getInventory();
+        ItemStack itemStack = playerInventory.getHelmet();
+        if (itemStack != null && this.randomWeaponManager.migrateLegacyModifiers(itemStack)) {
+            playerInventory.setHelmet(itemStack);
+        }
+        ItemStack itemStack2 = playerInventory.getChestplate();
+        if (itemStack2 != null && this.randomWeaponManager.migrateLegacyModifiers(itemStack2)) {
+            playerInventory.setChestplate(itemStack2);
+        }
+        ItemStack itemStack3 = playerInventory.getLeggings();
+        if (itemStack3 != null && this.randomWeaponManager.migrateLegacyModifiers(itemStack3)) {
+            playerInventory.setLeggings(itemStack3);
+        }
+        ItemStack itemStack4 = playerInventory.getBoots();
+        if (itemStack4 != null && this.randomWeaponManager.migrateLegacyModifiers(itemStack4)) {
+            playerInventory.setBoots(itemStack4);
+        }
+    }
+
     @EventHandler
     public void onExpChange(PlayerExpChangeEvent playerExpChangeEvent) {
+        int n = playerExpChangeEvent.getAmount();
+        if (n <= 0) {
+            return;
+        }
         Player player = playerExpChangeEvent.getPlayer();
         double d = 1.0;
         for (ItemStack itemStack : player.getInventory().getArmorContents()) {
-            if (itemStack == null || !this.pdcManager.readStats(itemStack).map(weaponStats -> weaponStats.specialEffects().contains((Object)SpecialEffect.XP_BOOST)).orElse(false).booleanValue()) continue;
+            if (!this.hasXpBoost(itemStack)) continue;
+            d += 0.15;
+        }
+        // 経験値獲得量UPはツルハシ・クワにも付くので、メインハンドも見る。
+        // オフハンドは「使っていない道具」でも倍率を積めてしまうので対象外。
+        if (this.hasXpBoost(player.getInventory().getItemInMainHand())) {
             d += 0.15;
         }
         if (d > 1.0) {
-            playerExpChangeEvent.setAmount((int)((double)playerExpChangeEvent.getAmount() * d));
+            // (int) の切り捨てだと 1 オーブ 6 以下（採掘のほとんど）が一切増えないため、
+            // 端数を確率で切り上げる。期待値はちょうど d 倍になる。
+            double d2 = (double)n * d;
+            int n2 = (int)d2;
+            playerExpChangeEvent.setAmount(n2 + (ThreadLocalRandom.current().nextDouble() < d2 - (double)n2 ? 1 : 0));
         }
+    }
+
+    private boolean hasXpBoost(ItemStack itemStack) {
+        return itemStack != null && this.pdcManager.readStats(itemStack).map(weaponStats -> weaponStats.specialEffects().contains((Object)SpecialEffect.XP_BOOST)).orElse(false).booleanValue();
     }
 
     private boolean checkThermalVision(Player player) {
